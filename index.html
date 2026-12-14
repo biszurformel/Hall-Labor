@@ -1,0 +1,736 @@
+<meta charset="UTF-8">
+<title>Hall-Labor</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+  --tinte: #18222d; --grau: #566371; --linie: #c9d2da; --hell: #e8edf1; --flaeche: #f6f8fa;
+  --kupfer: #b8652f; --kupferH: #f3dccb; --blau: #1f4fbf; --blauH: #e3ebfb; --rot: #c0272d; --rotH: #fbe6e6;
+  --gruen: #1a7a48; --gruenH: #e0f3e8;
+  --mathe: "Cambria Math","STIX Two Math","Times New Roman",serif; --fs: 17px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: var(--fs)/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif; color: var(--tinte); background: var(--hell); }
+body.gross { --fs: 22px; }
+header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 6px 16px; background: var(--tinte); color: #fff; }
+header h1 { font-size: 1.15em; margin: 0; letter-spacing: .01em; flex: 1 1 auto; }
+header button { background: transparent; color: #fff; border-color: #6d7b89; min-height: 40px; padding: 4px 14px; font-size: .88em; }
+nav { display: flex; gap: 6px; overflow-x: auto; padding: 6px 16px; background: #fff; border-bottom: 1px solid var(--linie); }
+nav button { flex: 0 0 auto; border: 0; background: var(--hell); color: var(--grau); padding: 6px 13px; min-height: 42px; font-size: .88em; }
+nav button b { margin-right: 5px; }
+nav button.besucht { color: var(--tinte); background: var(--kupferH); }
+nav button.an { background: var(--kupfer); color: #fff; }
+main { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(340px, 1fr); gap: 18px; padding: 12px 16px; align-items: start; }
+#buehne { background: #16222f; border-radius: 12px; overflow: hidden; position: sticky; top: 10px; }
+#buehne canvas { display: block; width: 100%; }
+#satz { background: #16222f; color: #fff; font-weight: 700; font-size: 1.22em; line-height: 1.25; padding: 10px 16px 9px; min-height: 2.9em; display: flex; align-items: center; }
+#legende { display: flex; flex-wrap: wrap; gap: 4px 18px; padding: 8px 14px; font-size: .92em; color: #dfe8f0; background: #0f1923; }
+#legende span { display: inline-flex; align-items: center; gap: 6px; }
+#legende i { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 700 17px/1 Arial, sans-serif; }
+#tafel { min-width: 0; }
+h2 { font-size: 1.32em; line-height: 1.25; margin: 2px 0 8px; }
+h3 { font-size: 1em; margin: 18px 0 6px; }
+p { margin: 0 0 10px; }
+button { font: inherit; font-weight: 600; color: var(--tinte); background: #fff; border: 1.5px solid #93a1ae; border-radius: 9px; min-height: 46px; padding: 8px 16px; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+button.haupt { background: var(--kupfer); border-color: var(--kupfer); color: #fff; }
+button:disabled { opacity: .42; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
+.reihe { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; align-items: center; }
+.wahl { display: grid; gap: 8px; margin: 10px 0; }
+.wahl button { text-align: left; font-weight: 500; width: 100%; }
+.wahl button.gew { border-color: var(--kupfer); background: var(--kupferH); box-shadow: inset 0 0 0 1px var(--kupfer); }
+.wahl button.gew:disabled { opacity: 1; }
+.wahl button.ok { border-color: var(--gruen); background: var(--gruenH); opacity: 1; }
+.wahl button.nein { border-color: var(--rot); background: var(--rotH); opacity: 1; }
+.kasten { background: #fff; border: 1px solid var(--linie); border-radius: 10px; padding: 12px 14px; margin: 12px 0; }
+.kasten > :last-child { margin-bottom: 0; }
+.kasten.vor { background: var(--kupferH); border-color: #dfb698; }
+.kasten.gut { background: var(--gruenH); border-color: #9fd3b4; }
+.kasten.fehl { background: var(--rotH); border-color: #e5a7a9; }
+.kasten.ab { background: transparent; border: 1.5px dashed #93a1ae; color: var(--grau); font-size: .92em; }
+.phasen { display: flex; gap: 5px; margin: 8px 0 12px; }
+.phasen span { flex: 1; height: 6px; border-radius: 3px; background: #cfd8df; }
+.phasen span.an { background: var(--kupfer); }
+.formel { font-family: var(--mathe); font-size: 1.14em; white-space: nowrap; display: inline-block; vertical-align: middle; line-height: 1.3; }
+.formel i { font-style: italic; padding-right: .06em; }
+.formel sub { font-size: .68em; line-height: 0; vertical-align: -.28em; }
+.bruch { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .14em; line-height: 1.15; font-size: .94em; }
+.bruch > span:first-child { border-bottom: .065em solid currentColor; padding: 0 .22em .1em; }
+.bruch > span:last-child { padding: .12em .22em 0; }
+.g { margin: 0 .28em; } .m { margin: 0 .2em; }
+.zeilen { display: grid; gap: 6px; }
+.zeilen div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--linie); flex-wrap: wrap; }
+.zeilen div:last-child { border: 0; }
+.zeilen small { color: var(--grau); }
+label.regler { display: block; margin: 12px 0; }
+label.regler > span { display: flex; justify-content: space-between; gap: 10px; }
+label.regler output { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+input[type=range] { width: 100%; height: 34px; accent-color: var(--kupfer); touch-action: none; cursor: pointer; margin: 2px 0 0; }
+input[type=text] { font: inherit; width: 7em; min-height: 46px; padding: 6px 10px; border: 1.5px solid #93a1ae; border-radius: 9px; }
+.tabw { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; background: #fff; }
+td, th { border: 1px solid #a9b5bf; padding: 6px 4px; text-align: center; min-width: 40px; }
+th { background: var(--hell); font-weight: 600; white-space: nowrap; padding: 6px 8px; text-align: left; }
+#diag { display: block; width: 100%; background: #fff; border: 1px solid var(--linie); border-radius: 10px; touch-action: none; cursor: grab; }
+.haken { list-style: none; padding: 0; margin: 10px 0; }
+.haken li { padding: 5px 0 5px 32px; position: relative; }
+.haken li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 18px; height: 18px; border: 2px solid #93a1ae; border-radius: 5px; }
+.haken li.da::before { background: var(--gruen); border-color: var(--gruen); }
+.haken li.da::after { content: ""; position: absolute; left: 9px; top: .68em; width: 5px; height: 10px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(42deg); }
+.weiter { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--linie); }
+.nr { display: inline-flex; width: 1.7em; height: 1.7em; border-radius: 50%; align-items: center; justify-content: center; background: var(--hell); margin-right: 8px; font-weight: 700; font-size: .9em; }
+.gew .nr, .ok .nr { background: var(--gruen); color: #fff; }
+@media (max-width: 820px) {
+  main { grid-template-columns: minmax(0, 1fr); padding: 10px; gap: 12px; }
+  #buehne { top: 0; z-index: 5; box-shadow: 0 4px 14px rgba(24,34,45,.16); }
+  #legende { padding: 5px 12px; gap: 2px 14px; font-size: .82em; }
+  #satz { font-size: 1.05em; padding: 7px 12px; min-height: 2.6em; }
+  nav { padding: 8px 10px; } header { padding: 8px 12px; }
+  :root { --fs: 16px; } body.gross { --fs: 20px; }
+}
+</style>
+
+<header>
+  <h1>Hall-Labor: Wie aus einem Magnetfeld eine Spannung wird</h1>
+  <button data-act="gross">Schrift größer</button>
+  <button data-act="neu">Neu starten</button>
+</header>
+<nav id="nav" aria-label="Schritte"></nav>
+<main>
+  <section id="buehne" aria-label="Versuch">
+    <div id="satz" aria-live="polite"></div>
+    <canvas id="cv"></canvas>
+    <div id="legende"></div>
+  </section>
+  <section id="tafel" aria-live="polite"></section>
+</main>
+<script>
+(function () {
+"use strict";
+// ===================================================================== Physik
+// Kupferfolie: Breite b = 20 mm, Dicke d = 0,05 mm, I = 15 A  ->  v = I/(n e b d) = 1,1 mm/s
+// Hall-Spannung U_H = b * v * B. Mit b in mm, v in mm/s, B in T ergibt sich U_H direkt in Mikrovolt.
+var ABW = { "0.2": -0.1, "0.3": 0.1 };              // kleine, feste Messabweichung in Mikrovolt
+function hall(b, v, B) { return b * v * B; }
+function messwert(b, v, B) {
+  var u = hall(b, v, B), k = String(Math.round(B * 10) / 10);
+  if (v > 0 && ABW[k]) u += ABW[k];
+  return Math.round(u * 10) / 10;
+}
+var SONDE = 0.25;                                   // Hallsonde: mV je mT
+var BMAX = 120;                                     // Flussdichte in der Mitte des Hufeisenmagneten in mT
+
+var BLAU = "#1f4fbf", ROT = "#c0272d", GRUEN = "#1a7a48", TINTE = "#18222d", GRAU = "#566371", KUPFER = "#b8652f";
+
+// ===================================================================== Zustand
+var SPEICHER = "hall-labor-1";
+function leer() {
+  return { schritt: 0, besucht: [true], p: {}, fest: {}, sub: 0, imFeld: false, mess: {}, steig: null, linieOk: false,
+    herl: 0, herlFalsch: {}, m: {}, kette: [], ketteFertig: false, lauf2: false };
+}
+var S = leer();
+try { var alt = JSON.parse(localStorage.getItem(SPEICHER)); if (alt && alt.besucht) { for (var k0 in alt) S[k0] = alt[k0]; } } catch (e) {}
+function sichern() { try { localStorage.setItem(SPEICHER, JSON.stringify(S)); } catch (e) {} }
+
+// Versuch (wird je Schritt gesetzt)
+var X = { B: 0, v: 0, b: 20, e: 0, anteil: 1, plY: 0, frost: false, uhr: 0, weg: 0, tau: 0 };
+var sonden = { rot: { x: 0, y: 0, an: null }, schwarz: { x: 0, y: 0, an: null } };
+var sonde = { x: 0, y: 1.65, w: 0 };
+var zug = null;
+
+function $(id) { return document.getElementById(id); }
+function z(x, n) { return x.toFixed(n).replace(".", ",").replace("-", "−"); }
+var NB = " ";
+function F(x) { return '<span class="formel">' + x + "</span>"; }
+function fr(a, b) { return '<span class="bruch"><span>' + a + "</span><span>" + b + "</span></span>"; }
+var GL = '<span class="g">=</span>', MAL = '<span class="m">·</span>', TL = '<span class="g">~</span>';
+var iB = "<i>B</i>", iv = "<i>v</i>", ib = "<i>b</i>", ie = "<i>e</i>", iE = "<i>E</i>";
+var UH = "<i>U</i><sub>H</sub>", FL = "<i>F</i><sub>L</sub>", FE = "<i>F</i><sub>el</sub>";
+
+// ===================================================================== Leinwand
+var cv = $("cv"), c = cv.getContext("2d"), W = 800, H = 470, DPR = 1, GR = 16;
+function groesse() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(300, $("buehne").clientWidth);
+  var schmal = window.innerWidth <= 820;            // eine Spalte: Versuch bleibt beim Scrollen sichtbar
+  var gross = document.body.classList.contains("gross");
+  var frei = window.innerHeight - $("buehne").getBoundingClientRect().top - window.pageYOffset - $("satz").offsetHeight - $("legende").offsetHeight - 14;
+  H = Math.round(schmal ? Math.max(270, Math.min(W * 0.8, window.innerHeight * 0.42)) : Math.max(340, Math.min(W * 0.92, frei)));
+  LEISTE = H < 380 ? 54 : 72;
+  cv.width = W * DPR; cv.height = H * DPR; cv.style.height = H + "px";
+  GR = Math.max(13, Math.min(24, W / 42)) * (gross ? 1.15 : 1);
+  linien = null; parken(); diagramm();
+}
+function txt(s, x, y, o) {
+  o = o || {};
+  c.font = (o.i ? "italic " : "") + (o.b ? "700 " : "500 ") + (o.g || GR) + "px " + (o.m ? '"Cambria Math","STIX Two Math","Times New Roman",serif' : '"Avenir Next","Segoe UI",Arial,sans-serif');
+  c.textAlign = o.a || "center"; c.textBaseline = "middle";
+  if (o.hof) { c.strokeStyle = o.hof; c.lineWidth = 4; c.lineJoin = "round"; c.strokeText(s, x, y); }
+  c.fillStyle = o.f || TINTE; c.fillText(s, x, y);
+  return c.measureText(s).width;
+}
+// Formelzeichen mit Wortindex, z. B. F_L
+function sym(a, idx, x, y, f) {
+  var g = GR * 1.55, sch = 'px "Cambria Math","STIX Two Math","Times New Roman",serif', w, wi = 0;
+  c.font = "italic 500 " + g + sch; w = c.measureText(a).width;
+  if (idx) { c.font = "500 " + g * 0.7 + sch; wi = c.measureText(idx).width + 1; }
+  c.fillStyle = "rgba(255,255,255,.93)"; rund(x - 4, y - g * 0.58, w + wi + 9, g * 1.2, 5); c.fill();
+  txt(a, x, y, { i: 1, m: 1, g: g, a: "left", f: f });
+  if (idx) txt(idx, x + w + 1, y + g * 0.28, { m: 1, g: g * 0.7, a: "left", f: f });
+}
+function pfeil(x1, y1, x2, y2, f, d) {
+  var l = Math.hypot(x2 - x1, y2 - y1); if (l < 3) return;
+  var a = Math.atan2(y2 - y1, x2 - x1), k = Math.min(l * 0.6, d * 3.6);
+  c.strokeStyle = c.fillStyle = f; c.lineWidth = d; c.lineCap = "butt";
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - Math.cos(a) * k * 0.9, y2 - Math.sin(a) * k * 0.9); c.stroke();
+  c.beginPath(); c.moveTo(x2, y2);
+  c.lineTo(x2 - k * Math.cos(a - 0.42), y2 - k * Math.sin(a - 0.42));
+  c.lineTo(x2 - k * Math.cos(a + 0.42), y2 - k * Math.sin(a + 0.42)); c.closePath(); c.fill();
+}
+function kreuz(x, y, r) {
+  var d = r * 0.7; c.beginPath(); c.arc(x, y, r, 0, 7); c.moveTo(x - d, y - d); c.lineTo(x + d, y + d); c.moveTo(x + d, y - d); c.lineTo(x - d, y + d); c.stroke();
+}
+function rund(x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+// Geometrie der Platte in Pixeln. Unten liegt die Geräteleiste mit der Höhe LEISTE.
+var LEISTE = 72, BUEHNE = "#16222f", FELD = "#22384c", HELLBLAU = "#8fb4ff";
+function platte() {
+  var s = S.schritt, pw = W * (W < 520 ? 0.7 : 0.77), hh = H - LEISTE, ph, cy = hh / 2;
+  if (s === 5) ph = hh * 0.84 * X.b / 30;
+  else if (s === 1) ph = H * 0.34;
+  else ph = hh * 0.66;
+  if (s === 1) { var o = 14 + ph / 2, u = H - 22 - ph / 2; cy = o + (u - o) * X.plY; }
+  if (s === 0) cy = H / 2 - 14;
+  return { x: (W - pw) / 2, y: cy - ph / 2, w: pw, h: ph };
+}
+function feldkasten() {
+  if (S.schritt === 1) return { x: 0, y: H * 0.46, w: W, h: H * 0.54 };
+  return { x: 0, y: 0, w: W, h: H - LEISTE };
+}
+
+// Teilchen in Reihen: gleich viele Atomrümpfe und Elektronen. Feste kleine Unregelmäßigkeit je Elektron.
+var streu = [];
+(function () { var saat = 7; function zuf() { saat = (saat * 16807) % 2147483647; return saat / 2147483647; }
+  for (var i = 0; i < 160; i++) streu.push({ x: zuf() - 0.5, y: zuf() - 0.5, ph: zuf() * 6.28, f: 1.3 + zuf() }); })();
+function gitter(P) {
+  var s = S.schritt, r = s === 5 ? Math.round(X.b / 5) : s === 1 ? 3 : 4, g = P.h / r;
+  return { r: r, g: g, n: Math.max(4, Math.round(P.w / g)) };
+}
+
+function elektron(x, y, r, gross) {
+  if (gross) { c.beginPath(); c.arc(x, y, r + 7, 0, 7); c.fillStyle = "#ffd84d"; c.fill(); c.beginPath(); c.arc(x, y, r + 3, 0, 7); c.fillStyle = "#fff"; c.fill(); }
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = BLAU; c.fill();
+  if (!gross) { c.strokeStyle = "#fff"; c.lineWidth = 1.6; c.stroke(); }
+  c.strokeStyle = "#fff"; c.lineWidth = Math.max(1.6, r * 0.26); c.beginPath(); c.moveTo(x - r * 0.52, y); c.lineTo(x + r * 0.52, y); c.stroke();
+}
+function atomrumpf(x, y, r, stark) {                // stark: 0 = blass, 1 = leuchtet (hier fehlt ein Elektron)
+  c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = "#f3b9ae"; c.fill();
+  if (stark > 0) { var a = c.globalAlpha; c.globalAlpha = a * stark; c.fillStyle = ROT; c.fill(); c.globalAlpha = a; }
+  c.strokeStyle = stark > 0.5 ? "#fff" : "#a8322f"; c.lineWidth = Math.max(2, r * 0.17);
+  c.beginPath(); c.moveTo(x - r * 0.48, y); c.lineTo(x + r * 0.48, y); c.moveTo(x, y - r * 0.48); c.lineTo(x, y + r * 0.48); c.stroke();
+}
+function schild(s, x, y, f, a) {
+  var g = GR * 0.95, w; c.globalAlpha = a; c.font = '700 ' + g + 'px "Avenir Next","Segoe UI",Arial,sans-serif'; w = c.measureText(s).width + 22;
+  c.fillStyle = f; rund(x, y - g * 0.85, w, g * 1.7, g * 0.85); c.fill(); txt(s, x + w / 2, y + 1, { b: 1, g: g, f: "#fff" }); c.globalAlpha = 1;
+}
+// Kraftpfeil mit weißem Rand, damit er sich von allem abhebt
+// und Beginn am Rand des Elektrons: Auch kurze Pfeile bleiben sichtbar, gleiche Längen bleiben gleich
+function kraft(x, y, dx, dy, f, d, r) {
+  var l = Math.hypot(dx, dy); if (l < 5) return; var ux = dx / l, uy = dy / l; x += ux * r; y += uy * r;
+  pfeil(x, y, x + dx + ux * 6, y + dy + uy * 6, "#fff", d + 6); pfeil(x, y, x + dx, y + dy, f, d);
+}
+
+function zeichne() {
+  c.setTransform(DPR, 0, 0, DPR, 0, 0); c.fillStyle = BUEHNE; c.fillRect(0, 0, W, H);
+  if (S.schritt === 6) { zeichneSonde(); return; }
+  var s = S.schritt, P = platte(), fk = feldkasten(), G = gitter(P), g = G.g, i, j, ab, nx, ny;
+  var dick = Math.max(6, H / 62), ri = g * 0.23, re = g * 0.15, rT = Math.max(11, Math.min(22, g * 0.23));
+
+  function symbole(farbe, alpha) {                  // je dichter die Symbole, desto stärker das Feld
+    c.globalAlpha = alpha; c.strokeStyle = farbe; c.lineWidth = 2;
+    for (i = 0; i < nx; i++) for (j = 0; j < ny; j++) kreuz(fk.x + fk.w / 2 + (i - (nx - 1) / 2) * ab, fk.y + fk.h / 2 + (j - (ny - 1) / 2) * ab, Math.max(7, W / 78));
+    c.globalAlpha = 1;
+  }
+  if (X.B > 0) {
+    c.fillStyle = FELD; c.fillRect(fk.x, fk.y, fk.w, fk.h);
+    ab = Math.max(38, W / 13) * Math.sqrt(0.5 / X.B); nx = Math.max(1, Math.round(fk.w / ab)); ny = Math.max(1, Math.round(fk.h / ab));
+    symbole("#86a3bd", 0.85);
+  }
+  // Zuleitungen
+  if (s >= 2) {
+    var my = P.y + P.h / 2, pr = W < 520 ? 13 : 20; c.strokeStyle = "#d98a52"; c.lineWidth = 9; c.beginPath();
+    c.moveTo(pr + 8, my); c.lineTo(P.x, my); c.moveTo(P.x + P.w, my); c.lineTo(W - pr - 8, my); c.stroke();
+    [[pr + 8, "−", BLAU], [W - pr - 8, "+", ROT]].forEach(function (q) {
+      c.beginPath(); c.arc(q[0], my, pr, 0, 7); c.fillStyle = q[2]; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.stroke();
+      txt(q[1], q[0], my + 1, { b: 1, g: pr * 1.5, f: "#fff" });
+    });
+  }
+  // Platte
+  c.fillStyle = "#fdf1e7"; rund(P.x, P.y, P.w, P.h, 6); c.fill();
+  c.save(); rund(P.x, P.y, P.w, P.h, 6); c.clip();
+  if (X.B > 0) symbole("#8a6a50", 0.1);
+  // Verschiebung der Elektronen: bei 0,55 genau eine Reihe (stark übertrieben)
+  var delta = Math.min(1, X.e / (s === 5 ? 1.1 : 0.55)), hz = g * 0.95;
+  if (s === 2) delta = 1 - Math.pow(1 - delta, 2);                    // Zwischenbild deutlicher
+  if (delta > 0.02) {
+    var g1 = c.createLinearGradient(0, P.y, 0, P.y + hz), g2 = c.createLinearGradient(0, P.y + P.h, 0, P.y + P.h - hz);
+    g1.addColorStop(0, "rgba(192,39,45," + 0.5 * delta + ")"); g1.addColorStop(1, "rgba(192,39,45,0)");
+    g2.addColorStop(0, "rgba(31,79,191," + 0.6 * delta + ")"); g2.addColorStop(1, "rgba(31,79,191,0)");
+    c.fillStyle = g1; c.fillRect(P.x, P.y, P.w, hz); c.fillStyle = g2; c.fillRect(P.x, P.y + P.h - hz, P.w, hz);
+  }
+  var nurEins = s === 2 && S.fest.p2 && S.sub === 1;
+  var kraefte = (s === 2 && S.sub >= 2) || s === 5 || s === 7;
+  var feldZeigen = ((s === 2 && S.sub >= 3) || s === 5 || s === 3 || s === 7) && X.e > 0.02;
+  var blass = nurEins ? 0.28 : feldZeigen ? 0.42 : 1;                // Mitte zurücknehmen, Ränder bleiben kräftig
+  for (i = 0; i < G.r; i++) for (j = 0; j < G.n; j++) {
+    c.globalAlpha = i === 0 && delta > 0.3 ? 1 : blass;
+    atomrumpf(P.x + (j + 0.5) / G.n * P.w, P.y + (i + 0.5) * g, ri, i === 0 ? delta : 0);
+  }
+  c.globalAlpha = 1;
+  // elektrisches Feld
+  if (feldZeigen) {
+    var n = Math.max(1, Math.round(X.e / 0.55 * 4)), yo = P.y + g * 0.3, yu = P.y + P.h - g * 0.42;
+    for (i = 0; i < n; i++) { var fx = P.x + P.w * (i + 0.5) / n; if (n % 2) fx += P.w * 0.06; if (n === G.n) fx += P.w * 0.42 / n; pfeil(fx, yo, fx, yu, "#3fa873", Math.max(3, dick * 0.45)); }
+    sym("E", "", P.x + P.w * 0.5 / n + (n % 2 ? P.w * 0.06 : 0) + 12, P.y + P.h * 0.5, GRUEN);
+  }
+  // Elektronen: alle rücken gemeinsam nach unten, die letzte Reihe bis an den Rand
+  if (!nurEins) for (i = 0; i < G.r; i++) for (j = 0; j < G.n; j++) {
+    var q = streu[(i * 23 + j) % 160], letzteR = i === G.r - 1, wa = X.frost ? 0 : g * 0.035;
+    var xx = ((j + 0.66 + 0.16 * q.x) / G.n + X.weg) % 1, ey = P.y + (i + 0.3 + 0.12 * q.y) * g, ziel = letzteR ? P.y + P.h - re - 4 : ey + g;
+    c.globalAlpha = letzteR && delta > 0.3 ? 1 : blass;
+    elektron(P.x - re + xx * (P.w + 2 * re) + wa * Math.sin(X.uhr * 3 * q.f + q.ph), ey + (ziel - ey) * delta + (letzteR ? 0 : wa * Math.cos(X.uhr * 2.6 * q.f + q.ph)), re);
+  }
+  c.globalAlpha = 1; c.restore();
+  c.strokeStyle = "#d98a52"; c.lineWidth = 4; rund(P.x, P.y, P.w, P.h, 6); c.stroke();
+
+  // hervorgehobenes Elektron mit Kräften
+  var kf = (H - LEISTE) * (s === 5 ? 0.27 : 0.46);                   // Pixel je (mm/s * T)
+  if (nurEins) {
+    var ta = Math.min(1, X.tau), px = function (t) { return P.x + P.w * (0.08 + 0.7 * t); }, py = function (t) { return P.y + P.h * 0.4 + (P.h * 0.6 - rT - 9) * t * t; };
+    c.strokeStyle = BLAU; c.lineWidth = 4; c.setLineDash([11, 8]); c.beginPath(); c.moveTo(px(0), py(0));
+    for (var t = 0; t <= ta; t += 0.02) c.lineTo(px(t), py(t)); c.stroke(); c.setLineDash([]);
+    var wi = Math.atan2(2 * (P.h * 0.6 - rT - 9) * ta, P.w * 0.7), lk = kf * 0.5, lv = W * 0.1, qx = px(ta), qy = py(ta);
+    kraft(qx, qy, Math.cos(wi) * lv, Math.sin(wi) * lv, TINTE, dick * 0.75, rT + 6);
+    sym("v", "", qx + Math.cos(wi) * (lv + rT) + 12, qy + Math.sin(wi) * (lv + rT) - GR * 0.9, TINTE);
+    kraft(qx, qy, -Math.sin(wi) * lk, Math.cos(wi) * lk, ROT, dick, rT + 6);
+    sym("F", "L", qx - Math.sin(wi) * (lk + rT) - GR * 3, qy + Math.cos(wi) * lk, ROT);
+    elektron(qx, qy, rT, true);
+  } else if (kraefte && !(s === 2 && S.sub === 2 && X.e > 0)) {
+    var tx = P.x + P.w * 0.5, ty = P.y + P.h * 0.5;
+    if (s === 2 && S.sub === 4) tx = P.x + P.w * (0.2 + 0.5 * ((X.weg * 0.9 + 0.5) % 1));
+    var l1 = kf * X.v * X.B, l2 = kf * X.e, zeigL2 = s !== 2 || S.sub >= 3;
+    if (s === 2) { kraft(tx, ty, W * 0.1, 0, TINTE, dick * 0.75, rT + 6); sym("v", "", tx + W * 0.1 + rT + 16, ty, TINTE); }
+    kraft(tx, ty, 0, l1, ROT, dick, rT + 6); if (zeigL2) kraft(tx, ty, 0, -l2, GRUEN, dick, rT + 6);
+    if (l1 > 5) sym("F", "L", tx + dick * 2 + 6, ty + rT + 6 + Math.max(l1 * 0.6, GR * 0.6), ROT);
+    if (zeigL2 && l2 > 5) sym("F", "el", tx + dick * 2 + 6, ty - rT - 6 - Math.max(l2 * 0.6, GR * 0.6), GRUEN);
+    elektron(tx, ty, rT, true);
+  }
+  // Ränder benennen
+  if (((s === 2 && S.sub >= 2) || s === 3 || s === 7) && delta > 0.3) {
+    schild("+  Elektronenmangel", P.x + 8, P.y - GR * 1.15, ROT, Math.min(1, delta * 1.6));
+    schild("−  Elektronenüberschuss", P.x + 8, P.y + P.h + GR * 1.15, "#2f62dd", Math.min(1, delta * 1.6));
+  }
+  // Vorhersage: antippbare Ränder
+  if (s === 2 && !S.fest.p2) raender(P).forEach(function (r) {
+    var an = S.p.p2 === r.id;
+    c.setLineDash(an ? [] : [10, 7]); c.lineWidth = 3; c.strokeStyle = an ? BLAU : GRAU;
+    c.fillStyle = an ? BLAU : "rgba(255,255,255,.9)"; rund(r.x, r.y, r.w, r.h, 10); c.fill(); c.stroke(); c.setLineDash([]);
+    txt(an ? (r.w < 70 ? "−" : "−   −   −") : "?", r.x + r.w / 2, r.y + r.h / 2, { b: 1, f: an ? "#fff" : GRAU, g: GR * 1.5 });
+  });
+  // Breite b und Länge s
+  if (s === 0 || s === 5 || s === 4) {
+    var bx = P.x + P.w + (W < 520 ? 12 : 20), hm = P.y + P.h / 2;
+    pfeil(bx, hm, bx, P.y + 1, "#fff", 2.5); pfeil(bx, hm, bx, P.y + P.h - 1, "#fff", 2.5);
+    sym("b", "", bx + 9, P.y + P.h * (s === 0 ? 0.5 : 0.22), TINTE);
+  }
+  if (s === 0) { var ys = P.y + P.h + 20, xm = P.x + P.w / 2; pfeil(xm, ys, P.x + 1, ys, "#fff", 2.5); pfeil(xm, ys, P.x + P.w - 1, ys, "#fff", 2.5); sym("s", "", xm - 6, ys + GR * 1.2, TINTE); }
+  if (s === 1) txt("homogenes Magnetfeld", W - 16, X.plY > 0.5 ? H * 0.46 - 18 : H - 20, { a: "right", b: 1, f: "#cfdcea" });
+  // Geräteleiste
+  var yb = H - LEISTE / 2, la = Math.min(80, W * 0.12);
+  if (s >= 2 && X.v > 0) { pfeil(18, yb, 18 + la, yb, HELLBLAU, 6); txt(W < 620 ? "Elektronen" : "Elektronen bewegen sich nach rechts", 30 + la, yb, { a: "left", f: HELLBLAU, b: 1 }); }
+  if (X.frost) { var fw = GR * 8; c.fillStyle = "#ffd84d"; rund(W - fw - 14, yb - GR, fw, GR * 2, GR); c.fill(); txt("angehalten", W - 14 - fw / 2, yb + 1, { b: 1 }); }
+  if (s === 3 || s === 4 || s === 5) voltmeter(P);
+}
+function raender(P) {
+  var d = Math.max(36, P.h * 0.24), l = Math.max(44, Math.min(84, P.w * 0.15));
+  return [{ id: "oben", x: P.x + l + 14, y: P.y + 7, w: P.w - 2 * l - 28, h: d }, { id: "unten", x: P.x + l + 14, y: P.y + P.h - d - 7, w: P.w - 2 * l - 28, h: d },
+    { id: "links", x: P.x + 7, y: P.y + 7, w: l, h: P.h - 14 }, { id: "rechts", x: P.x + P.w - l - 7, y: P.y + 7, w: l, h: P.h - 14 }];
+}
+
+// --------------------------------------------------------------------- Voltmeter
+function kontakte(P) { var x = P.x + P.w * 0.8; return { oben: { x: x, y: P.y, u: 1 }, mitte: { x: x, y: P.y + P.h / 2, u: 0.5 }, unten: { x: x, y: P.y + P.h, u: 0 } }; }
+function vm() { var w = Math.max(118, GR * 8.2); return { x: W - w - 12, y: H - LEISTE + 8, w: w, h: LEISTE - 16 }; }
+function parken() {
+  var V = vm(), d = W < 520 ? 34 : 56;
+  if (!sonden.rot.an) { sonden.rot.x = V.x - 2 * d + 6; sonden.rot.y = H - LEISTE - 4; }
+  if (!sonden.schwarz.an) { sonden.schwarz.x = V.x - d + 10; sonden.schwarz.y = H - LEISTE - 4; }
+}
+function spannung() {
+  var a = sonden.rot.an, b = sonden.schwarz.an; if (!a || !b) return null;
+  var K = { oben: 1, mitte: 0.5, unten: 0 }, voll = messwert(X.b, X.v, X.B), soll = X.v * X.B;
+  return voll * (soll > 0 ? Math.min(1, X.e / soll) : 0) * (K[a] - K[b]);
+}
+function anzeige(V, s, g) {
+  c.fillStyle = "#e9eef2"; rund(V.x, V.y, V.w, V.h, 10); c.fill();
+  c.fillStyle = "#0d1620"; rund(V.x + 5, V.y + 5, V.w - 10, V.h - 10, 6); c.fill();
+  txt(s, V.x + V.w / 2, V.y + V.h / 2 + 1, { f: "#9df0b8", b: 1, g: g });
+}
+function voltmeter(P) {
+  var K = kontakte(P), V = vm(), n;
+  if (S.schritt === 3) for (n in K) { c.beginPath(); c.arc(K[n].x, K[n].y, 15, 0, 7); c.fillStyle = "#ffd84d"; c.fill(); c.strokeStyle = TINTE; c.lineWidth = 3; c.stroke(); }
+  [["schwarz", "#0a0f14", 0.3], ["rot", "#e5383f", 0.7]].forEach(function (q) {
+    var s = sonden[q[0]]; if (S.schritt !== 3) { s.an = q[0] === "rot" ? "oben" : "unten"; }
+    if (s.an) { s.x = K[s.an].x; s.y = K[s.an].y; }
+    var dx = q[0] === "rot" ? 24 : 14, dy = s.an === "oben" ? -30 : 26, mx = V.x + V.w * q[2];
+    if (!s.an) { dx = 0; dy = -34; }
+    if (s.an === "mitte") dx = 34;
+    var hx = s.x + dx, hy = s.y + dy;
+    function weg() { c.beginPath(); c.moveTo(hx, hy); if (s.an === "oben") c.bezierCurveTo(hx + 60, hy - 12, P.x + P.w + 34, P.y + P.h * 0.45, mx, V.y + 2); else if (s.an) c.bezierCurveTo(hx + 26, hy + 16, mx, V.y - 40, mx, V.y + 2); else c.bezierCurveTo(hx + 30, hy - 34, mx, V.y - 60, mx, V.y + 2); c.stroke(); }
+    c.lineCap = "round"; c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 6.5; weg(); c.strokeStyle = q[1]; c.lineWidth = 4; weg();
+    c.strokeStyle = "#fff"; c.lineWidth = 15; c.beginPath(); c.moveTo(s.x + dx * 0.4, s.y + dy * 0.4); c.lineTo(hx, hy); c.stroke();
+    c.strokeStyle = q[1]; c.lineWidth = 11; c.stroke();
+    c.lineWidth = 4; c.strokeStyle = "#fff"; c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(s.x + dx * 0.4, s.y + dy * 0.4); c.stroke();
+    c.beginPath(); c.arc(s.x, s.y, 6, 0, 7); c.fillStyle = q[1]; c.fill(); c.lineWidth = 2; c.stroke(); c.lineCap = "butt";
+  });
+  var u = spannung(); anzeige(V, u === null ? "kein Kontakt" : z(Math.abs(u) < 0.05 ? 0 : u, 1) + " µV", u === null ? GR : GR * 1.5);
+}
+
+// --------------------------------------------------------------------- Hallsonde im Hufeisenmagneten
+// zwei Polflächen (x = -1 und x = +1, halbe Höhe A) als Flächenladungen, ebenes Feld
+var A = 0.95, JOCH = 0.5, linien = null;
+function streifen(x, y, x0) {
+  var dx = x - x0; if (Math.abs(dx) < 1e-6) dx = 1e-6;
+  return [Math.atan((y + A) / dx) - Math.atan((y - A) / dx), 0.5 * Math.log(((y + A) * (y + A) + dx * dx) / ((y - A) * (y - A) + dx * dx))];
+}
+var NORM = (function () { var a = streifen(0, 0, -1), b = streifen(0, 0, 1); return BMAX / (a[0] - b[0]); })();
+function feld(x, y) { var a = streifen(x, y, -1), b = streifen(x, y, 1); return [NORM * (a[0] - b[0]), NORM * (a[1] - b[1])]; }
+function uSonde() { var f = feld(sonde.x, sonde.y), w = sonde.w * Math.PI / 180; return SONDE * (f[0] * Math.cos(w) + f[1] * Math.sin(w)); }
+function mag() { var u = Math.min(W / 4.5, (H - LEISTE - 10) / 4.4); return { u: u, x: W / 2, y: 2.15 * u + 6 }; }
+function zeichneSonde() {
+  var M = mag(), u = M.u, px = function (x) { return M.x + x * u; }, py = function (y) { return M.y - y * u; }, i, NROT = "#c9302f", SGR = "#2a8a55";
+  if (!linien) {
+    linien = [];
+    for (i = 0; i < 7; i++) {
+      var y0 = -A * 0.88 + i * 2 * A * 0.88 / 6, x = -0.995, y = y0, L = [[x, y]];
+      for (var k = 0; k < 900; k++) { var f = feld(x, y), b = Math.hypot(f[0], f[1]); x += 0.012 * f[0] / b; y += 0.012 * f[1] / b; if (x > 0.995) break; L.push([x, y]); }
+      linien.push(L);
+    }
+  }
+  var yj = -A - JOCH, hj = 0.7;                      // Joch liegt tiefer, damit die Feldlinien frei bleiben
+  c.fillStyle = NROT; rund(px(-2), py(A), u, (A - yj + hj) * u, 8); c.fill(); c.fillRect(px(-1.5), py(yj), 1.5 * u + 1, hj * u);
+  c.fillStyle = SGR; rund(px(1), py(A), u, (A - yj + hj) * u, 8); c.fill(); c.fillRect(px(0), py(yj), 1.5 * u, hj * u);
+  txt("N", px(-1.5), py(0), { b: 1, g: u * 0.6, f: "#fff" }); txt("S", px(1.5), py(0), { b: 1, g: u * 0.6, f: "#fff" });
+  linien.forEach(function (L) {
+    c.strokeStyle = "#b9cde0"; c.lineWidth = 3; c.beginPath(); L.forEach(function (p, i) { if (i) c.lineTo(px(p[0]), py(p[1])); else c.moveTo(px(p[0]), py(p[1])); }); c.stroke();
+    var m = Math.floor(L.length * 0.2), n = m + Math.ceil(L.length * 0.1); pfeil(px(L[m][0]), py(L[m][1]), px(L[n][0]), py(L[n][1]), "#e6eff8", 6);
+  });
+  var X0 = px(sonde.x), Y0 = py(sonde.y), w = sonde.w * Math.PI / 180, hl = u * 0.42;
+  c.save(); c.translate(X0, Y0); c.rotate(-w);
+  // Halter, Plättchen und Seite, durch die das Feld positiv zählt
+  c.strokeStyle = "#f4f7fa"; c.lineCap = "round"; c.lineWidth = u * 0.1; c.beginPath(); c.moveTo(0, -hl); c.lineTo(0, -hl - u * 0.3); c.stroke(); c.lineCap = "butt";
+  c.fillStyle = "#ffd84d"; rund(-u * 0.085, -hl, u * 0.17, 2 * hl, 5); c.fill(); c.strokeStyle = TINTE; c.lineWidth = 2.5; c.stroke(); c.restore();
+  if (sonde.y > 1.2 && zug !== "sonde") {
+    var lw = GR * 11.5; schild("Hall-Plättchen ziehen", Math.min(W - lw - 6, X0 + u * 0.25), Y0, KUPFER, 1);
+  }
+  var us = uSonde(); if (Math.abs(us) < 0.05) us = 0; var bw = Math.max(150, GR * 10);
+  anzeige({ x: W / 2 - bw / 2, y: H - LEISTE + 8, w: bw, h: LEISTE - 16 }, z(us, 1) + " mV", GR * 1.6);
+}
+
+// ===================================================================== Schritte
+var NAMEN = ["Die Platte", "Ins Magnetfeld", "Strom an", "Spannung messen", "Messreihe", "Herleitung", "Hallsonde", "Sichern"];
+var PROG = {
+  p1: { frage: "Die Platte liegt gleich still im Magnetfeld. Es fließt noch kein Strom. Was passiert mit den freien Elektronen?",
+    opt: [["a", "Sie sammeln sich am oberen Rand."], ["b", "Sie sammeln sich am unteren Rand."], ["c", "Ihre Verteilung ändert sich nicht."], ["d", "Sie bewegen sich mit den Feldlinien in die Ebene hinein."]], r: "c" },
+  p3: { frage: "Immer mehr Elektronen werden nach unten abgelenkt. Wie geht das weiter?",
+    opt: [["a", "Am Ende sind alle Elektronen am unteren Rand."], ["b", "Nach kurzer Zeit kommen keine weiteren Elektronen hinzu."], ["c", "Die Elektronen fließen wieder nach oben, bis alles gleichmäßig verteilt ist."]], r: "b" },
+  p5: { frage: "Die Flussdichte wird verdoppelt. Was passiert mit der Hall-Spannung?",
+    opt: [["a", "Sie bleibt gleich."], ["b", "Sie verdoppelt sich."], ["c", "Sie vervierfacht sich."], ["d", "Sie halbiert sich."]], r: "b" }
+};
+var RAND = { oben: "am oberen Rand", unten: "am unteren Rand", links: "am linken Rand", rechts: "am rechten Rand" };
+function optText(k) { var t = ""; PROG[k].opt.forEach(function (o) { if (o[0] === S.p[k]) t = o[1]; }); return t; }
+function frage(k) {
+  var f = PROG[k], fest = S.fest[k];
+  return '<div class="kasten vor"><p><b>Deine Vorhersage.</b> ' + f.frage + '</p><div class="wahl">' + f.opt.map(function (o) {
+    return '<button data-act="prog" data-k="' + k + '" data-o="' + o[0] + '"' + (fest ? " disabled" : "") + ' class="' + (S.p[k] === o[0] ? "gew" : "") + '">' + o[1] + "</button>";
+  }).join("") + "</div>" + (fest ? "" : '<button class="haupt" data-act="fest" data-k="' + k + '"' + (S.p[k] ? "" : " disabled") + ">Vorhersage festlegen</button>") + "</div>";
+}
+function vergleich(k, beob) {
+  var ja = k === "p2" ? S.p.p2 === "unten" : S.p[k] === PROG[k].r, v = k === "p2" ? "Die Elektronen sammeln sich " + RAND[S.p.p2] + "." : optText(k);
+  return '<div class="kasten ' + (ja ? "gut" : "fehl") + '"><p><b>Deine Vorhersage:</b> ' + v + "</p><p><b>Beobachtung:</b> " + beob + "</p></div>";
+}
+function ab(t) { return '<div class="kasten ab">Arbeitsblatt: ' + t + "</div>"; }
+function regler(id, name, min, max, st, w, txtw) {
+  return '<label class="regler"><span><span>' + name + "</span><output id=\"o-" + id + '">' + txtw + '</output></span><input type="range" id="r-' + id + '" min="' + min + '" max="' + max + '" step="' + st + '" value="' + w + '"></label>';
+}
+
+var HERL = [
+  { k: "Im Gleichgewicht fliegt das Elektron geradeaus. Was gilt für die Kräfte?", r: 1, t: "Kräftegleichgewicht",
+    o: [[F(FE + GL + "0"), "Das elektrische Feld ist da, also wirkt auch eine elektrische Kraft."], [F(FE + GL + FL), ""], [F(FE + '<span class="g">&gt;</span>' + FL), "Dann würde das Elektron nach oben abgelenkt."]] },
+  { k: "Setze die Terme für beide Kräfte ein.", r: 0, t: "Terme einsetzen",
+    o: [[F(ie + MAL + iE + GL + ie + MAL + iv + MAL + iB), ""], [F(iE + GL + ie + MAL + iv + MAL + iB), "Links steht eine Feldstärke, rechts eine Kraft. Für die elektrische Kraft fehlt die Ladung."], [F(ie + MAL + UH + GL + ie + MAL + iv + MAL + iB), "Die elektrische Kraft ist Ladung mal Feldstärke, nicht Ladung mal Spannung."]] },
+  { k: "Kürze e. Ersetze die Feldstärke durch die Hall-Spannung. Das Feld ist homogen wie im Plattenkondensator.", r: 2, t: "e kürzen, E ersetzen",
+    o: [[F(UH + MAL + ib + GL + iv + MAL + iB), "Im homogenen Feld ist die Feldstärke Spannung geteilt durch Abstand."], [F(fr(ib, UH) + GL + iv + MAL + iB), "Der Bruch steht auf dem Kopf."], [F(fr(UH, ib) + GL + iv + MAL + iB), ""]] },
+  { k: "Stelle nach der Hall-Spannung um.", r: 1, t: "mal b",
+    o: [[F(UH + GL + fr(iv + MAL + iB, ib)), "Beide Seiten werden mit b multipliziert, nicht dividiert."], [F(UH + GL + ib + MAL + iv + MAL + iB), ""], [F(UH + GL + iv + MAL + iB), "Wo ist b geblieben?"]] }
+];
+var KETTE = ["Elektronen bewegen sich durch die Platte, quer zum Magnetfeld.", "Die Lorentzkraft lenkt die Elektronen zum unteren Rand ab.", "Unten entsteht Elektronenüberschuss, oben Elektronenmangel.",
+  "Zwischen den Rändern entsteht ein elektrisches Feld.", "Die elektrische Kraft wird so groß wie die Lorentzkraft.", "Zwischen den Rändern liegt eine konstante Hall-Spannung."];
+var MISCH = [3, 0, 5, 2, 4, 1];
+
+// ein Satz über dem Bild: Worauf kommt es gerade an? Nimmt keine Vorhersage vorweg.
+function satz() {
+  var s = S.schritt;
+  if (s === 0) return "Rot sitzt fest. Blau ist beweglich.";
+  if (s === 1) return !S.fest.p1 ? "Was passiert mit den Elektronen im Magnetfeld?" : !S.imFeld ? "Schiebe die Platte ins Magnetfeld." : "Im Magnetfeld, aber ohne Strom: Nichts verschiebt sich.";
+  if (s === 2) return !S.fest.p2 ? "An welchem Rand sammeln sich die Elektronen?" : ["", "Die Lorentzkraft lenkt das Elektron nach unten ab.", "Alle Elektronen rücken nach unten. Oben fehlen sie.", "Zwischen den Rändern entsteht ein elektrisches Feld.", "Beide Kräfte sind gleich groß: Es geht geradeaus weiter."][S.sub];
+  return ["", "", "", "Ziehe beide Messspitzen auf die gelben Messpunkte.", S.fest.p5 ? "Verändere die Flussdichte und lies die Spannung ab." : "Was macht die Spannung, wenn das Magnetfeld stärker wird?", "Verändere die Regler und beobachte die Kraftpfeile.", "Ziehe das gelbe Hall-Plättchen zwischen die Pole.", "Was löst was aus?"][s];
+}
+function tafel() {
+  var s = S.schritt, h = "", U;
+  if (s === 0) {
+    h = "<h2>Eine Platte aus Kupfer</h2><p>Die Platte hat die Breite " + F(ib) + ". Du siehst stark vergrößert, was in ihr steckt:</p>" +
+      "<p><b>Atomrümpfe</b> (rot) enthalten die Protonen. Sie sind positiv geladen und sitzen <b>ortsfest</b> im Metallgitter.</p>" +
+      "<p><b>Freie Elektronen</b> (blau) sind negativ geladen und <b>beweglich</b>. Sie lassen sich verschieben.</p>" +
+      "<p>Im Bild sind es gleich viele Atomrümpfe und Elektronen. Die Platte ist also insgesamt und an jeder Stelle neutral.</p>" +
+      '<div class="kasten"><p><b>Leitfrage:</b> Was passiert mit den Ladungen, wenn die Platte in ein homogenes Magnetfeld kommt?</p></div>';
+  }
+  if (s === 1) {
+    h = "<h2>Die Platte kommt ins Magnetfeld</h2><p>Die Feldlinien des homogenen Magnetfelds zeigen in die Ebene hinein (⊗).</p>" + frage("p1") + ab("Notiere deine Vorhersage mit Begründung in Aufgabe 1 a.");
+    if (S.fest.p1) h += '<div class="reihe"><button class="haupt" data-act="schieben">' + (S.imFeld ? "Platte herausziehen" : "Platte ins Feld schieben") + "</button></div>";
+    if (S.lauf2) h += vergleich("p1", "Die Platte liegt still im Feld, die Elektronen bleiben gleichmäßig verteilt.") +
+      "<p>Die Elektronen haben keine gemeinsame Bewegungsrichtung. Ohne Bewegung quer zu den Feldlinien wirkt keine Lorentzkraft: Mit " + F(iv + GL + "0") + " ist auch " + F(FL + GL + ie + MAL + iv + MAL + iB + GL + "0") + ".</p><p>Wir brauchen also bewegte Elektronen.</p>";
+  }
+  if (s === 2) {
+    h = "<h2>Jetzt fließt ein Strom</h2>";
+    if (!S.fest.p2) h += '<div class="kasten vor"><p><b>Deine Vorhersage.</b> Links wird der Minuspol, rechts der Pluspol angeschlossen. Die Elektronen bewegen sich nach rechts. An welchem Rand sammeln sie sich?</p><p>Nimm die Drei-Finger-Regel der linken Hand. Tippe dann <b>im Bild</b> auf einen Rand.</p>' +
+      '<button class="haupt" data-act="fest" data-k="p2"' + (S.p.p2 ? "" : " disabled") + ">Vorhersage festlegen</button></div>" + ab("Zeichne deine Vorhersage in Aufgabe 1 b ein.");
+    else {
+      h += '<div class="phasen">' + [1, 2, 3, 4].map(function (i) { return '<span class="' + (S.sub >= i ? "an" : "") + '"></span>'; }).join("") + "</div>";
+      if (S.sub === 1) h += "<h3>1. Ein einzelnes Elektron</h3><p>Das Elektron bewegt sich nach rechts. Die Lorentzkraft " + F(FL) + " zeigt nach unten: Daumen nach rechts, Zeigefinger in die Ebene hinein, Mittelfinger nach unten.</p>" + vergleich("p2", "Das Elektron landet am unteren Rand.");
+      if (S.sub === 2) h += "<h3>2. Viele Elektronen</h3><p>Unten entsteht ein <b>Elektronenüberschuss</b>: Der Rand wird negativ. Oben fehlen Elektronen. Die ortsfesten Atomrümpfe bleiben zurück: Der Rand wird positiv.</p><p>Das Bild ist angehalten. Die Verschiebung ist stark übertrieben.</p>" +
+        frage("p3") + ab("Notiere deine Vorhersage in Aufgabe 1 c.");
+      if (S.sub === 3) h += "<h3>3. Ein elektrisches Feld entsteht</h3><p>Zwischen dem positiven und dem negativen Rand entsteht ein elektrisches Feld " + F(iE) + ", fast wie im Plattenkondensator. Die Feldlinien zeigen von oben nach unten.</p><p>Auf das Elektron wirkt jetzt auch die elektrische Kraft " + F(FE) + ". Sie zeigt nach oben, denn das Elektron ist negativ geladen.</p><p>Noch ist " + F(FL) + " größer. Es kommen weiter Elektronen unten an.</p>";
+      if (S.sub === 4) h += "<h3>4. Gleichgewicht</h3><p>Mit jedem weiteren Elektron wird das elektrische Feld stärker, bis " + F(FE + GL + FL) + " gilt. Dann bewegen sich die Elektronen <b>geradeaus</b> durch die Platte.</p>" +
+        vergleich("p3", "Es kommen keine weiteren Elektronen am unteren Rand hinzu.") + "<p>In Wirklichkeit dauert das weniger als eine Milliardstelsekunde.</p>" + ab("Bearbeite Aufgabe 2.");
+      h += '<div class="reihe"><button data-act="sub" data-d="-1"' + (S.sub <= 1 ? " disabled" : "") + '>Zurück im Film</button><button class="haupt" data-act="sub" data-d="1"' + (S.sub >= 4 || (S.sub === 2 && !S.fest.p3) ? " disabled" : "") + ">Film weiter</button></div>";
+    }
+  }
+  if (s === 3) {
+    h = "<h2>Die Hall-Spannung messen</h2><p>Zwischen positivem und negativem Rand liegt eine Spannung. Ziehe die rote und die schwarze Messspitze <b>im Bild</b> auf je einen Messpunkt.</p>" +
+      '<ul class="haken"><li id="h-a" class="' + (S.m.a ? "da" : "") + '">Miss zwischen oberem und unterem Rand.</li><li id="h-b" class="' + (S.m.b ? "da" : "") + '">Vertausche die beiden Messspitzen.</li><li id="h-c" class="' + (S.m.c ? "da" : "") + '">Miss zwischen einem Rand und der Mitte.</li></ul><div id="messinfo">' + messinfo() + "</div>" +
+      '<div class="reihe"><button data-act="ab">Messspitzen abnehmen</button></div>';
+  }
+  if (s === 4) {
+    h = "<h2>Wie hängt die Hall-Spannung vom Magnetfeld ab?</h2>" + frage("p5");
+    if (S.fest.p5) {
+      h += "<p>Kupferfolie mit " + F(ib + GL + "20" + NB + "mm") + " und der Dicke 0,05" + NB + "mm. Die Stromstärke bleibt bei 15" + NB + "A, also bleibt auch " + F(iv + GL + "1,1" + NB + fr("mm", "s")) + " gleich.</p>" +
+        regler("B", "Flussdichte " + F(iB), 0, 0.5, 0.1, X.B, z(X.B, 1) + NB + "T") + '<div class="reihe"><button class="haupt" data-act="messen">Messwert übernehmen</button><button data-act="mloesch">Tabelle leeren</button></div>' +
+        '<div id="mtab"></div><h3>Diagramm</h3><canvas id="diag"></canvas><div id="linfo"></div>';
+    }
+  }
+  if (s === 5) {
+    h = "<h2>Warum ist die Hall-Spannung proportional zu " + F(iB) + "?</h2>" + ab("Versuche zuerst die Herleitung in Aufgabe 4. Prüfe dann hier.") + '<div class="kasten"><div class="zeilen">';
+    for (var i = 0; i < S.herl; i++) h += "<div>" + HERL[i].o[HERL[i].r][0] + "<small>" + HERL[i].t + "</small></div>";
+    if (S.herl < 4) {
+      var q = HERL[S.herl]; h += "</div><p><b>" + (S.herl + 1) + ". Schritt:</b> " + q.k + '</p><div class="wahl">' + q.o.map(function (o, j) {
+        var f = S.herlFalsch[S.herl + "-" + j]; return '<button data-act="herl" data-j="' + j + '" class="' + (f ? "nein" : "") + '">' + o[0] + (f ? "<br>" + o[1] : "") + "</button>"; }).join("") + "</div></div>";
+    } else {
+      h += '</div></div><div class="kasten gut"><p>Bei konstantem ' + F(iv) + " und " + F(ib) + " ist " + F(ib + MAL + iv) + " eine feste Zahl. Deshalb gilt " + F(UH + TL + iB) + ".</p><p>Probe: " + F(ib + MAL + iv + GL + "0,020" + NB + "m" + MAL + "0,0011" + NB + fr("m", "s") + GL + "22" + NB + fr("µV", "T")) + ". Das ist die Steigung aus der Messreihe.</p></div>";
+    }
+    h += "<h3>Ausprobieren</h3><p>Achte auf die Kraftpfeile, die grünen Feldlinien und das Voltmeter.</p>" + regler("B", "Flussdichte " + F(iB), 0, 0.5, 0.1, X.B, z(X.B, 1) + NB + "T") +
+      regler("v", "Geschwindigkeit " + F(iv), 0, 2.2, 0.55, X.v, zv(X.v)) + regler("b", "Breite " + F(ib), 10, 30, 5, X.b, X.b + NB + "mm");
+  }
+  if (s === 6) {
+    h = "<h2>Das Messgerät: die Hallsonde</h2><p>In der Spitze sitzt ein dünnes Hall-Plättchen, durch das ein fester Strom fließt. Weil " + F(UH + TL + iB) + " gilt, verrät die Spannung die Flussdichte.</p>" +
+      '<div class="kasten"><p><b>Kalibrierung dieser Sonde:</b> 0,25' + NB + "mV bedeuten 1" + NB + "mT, wenn die Feldlinien senkrecht durch das Plättchen gehen.</p></div>" +
+      regler("w", "Drehung der Sonde", 0, 180, 5, sonde.w, sonde.w + "°") +
+      '<ul class="haken"><li id="h-d" class="' + (S.m.d ? "da" : "") + '">Miss genau in der Mitte zwischen den Polen, Drehung 0°.</li><li id="h-e" class="' + (S.m.e ? "da" : "") + '">Drehe die Sonde dort, bis sie 0' + NB + 'mV zeigt.</li><li id="h-f" class="' + (S.m.f ? "da" : "") + '">Drehe weiter auf 180°. Deute das Vorzeichen.</li></ul>' +
+      "<p>Wie groß ist die Flussdichte in der Mitte?</p>" + '<div class="reihe"><input type="text" id="eB" inputmode="decimal" aria-label="Flussdichte in Millitesla" placeholder="Wert"> mT <button class="haupt" data-act="pruefB">Prüfen</button></div><div id="rB"></div>' + ab("Bearbeite Aufgabe 5.") +
+      "<h3>Hallsonden im Alltag</h3><p><b>Smartphone:</b> Viele Kompasse bestehen aus drei Hallsonden, eine für jede Raumrichtung.</p><p><b>Auto:</b> Sensoren an den Rädern zählen vorbeilaufende Magnete. Daraus wird die Drehzahl für das ABS.</p><p><b>Stromzange:</b> Sie misst das Magnetfeld um ein Kabel und bestimmt so die Stromstärke, ohne das Kabel zu berühren.</p>";
+  }
+  if (s === 7) {
+    h = "<h2>Vom Magnetfeld zur Spannung</h2><p>Tippe die Aussagen in der richtigen Reihenfolge an.</p>" + '<div class="wahl">' + MISCH.map(function (n) {
+      var p = S.kette.indexOf(n); return '<button data-act="kette" data-n="' + n + '" class="' + (p >= 0 ? "ok" : "") + '"' + (p >= 0 ? " disabled" : "") + '><span class="nr">' + (p >= 0 ? p + 1 : "?") + "</span>" + KETTE[n] + "</button>"; }).join("") + '</div><div id="rK"></div>';
+    if (S.kette.length === 6) h += '<div class="kasten gut"><p><b>Halleffekt.</b> ' + F(UH + GL + ib + MAL + iv + MAL + iB) + "</p><p>Bei fester Stromstärke ist " + F(UH + TL + iB) + ". Darauf beruht die Hallsonde.</p></div>" + ab("Vervollständige den Merkkasten.") + '<div class="reihe"><button data-act="kneu">Noch einmal ordnen</button></div>';
+  }
+  h += '<div class="weiter"><button data-act="geh" data-n="' + (s - 1) + '"' + (s === 0 ? " disabled" : "") + '>Zurück</button>' + (s < 7 ? '<button class="haupt" data-act="geh" data-n="' + (s + 1) + '">Weiter: ' + NAMEN[s + 1] + "</button>" : "") + "</div>";
+  $("tafel").innerHTML = h; $("satz").textContent = satz();
+  $("nav").innerHTML = NAMEN.map(function (n, i) { return '<button data-act="geh" data-n="' + i + '" class="' + (i === s ? "an" : S.besucht[i] ? "besucht" : "") + '"><b>' + (i + 1) + "</b>" + n + "</button>"; }).join("");
+  $("legende").innerHTML = s === 6 ? "<span>Feldlinien von N nach S</span>" : '<span><i style="background:#f3b9ae;color:#a8322f">+</i>Atomrumpf, ortsfest</span><span><i style="background:' + BLAU + ';color:#fff">−</i>Elektron, beweglich</span>' + (s ? "<span>⊗ Feldlinie in die Ebene hinein</span>" : "");
+  if (s === 4 && S.fest.p5) { mtab(); diagramm(); }
+  ["B", "v", "b", "w"].forEach(function (k) { var r = $("r-" + k); if (r) r.addEventListener("input", function () { stelle(k, parseFloat(r.value)); }); });
+  var dg = $("diag"); if (dg) { dg.addEventListener("pointerdown", linieZug); dg.addEventListener("pointermove", function (e) { if (e.buttons || e.pressure > 0) linieZug(e); }); }
+}
+
+function zv(v) { return '<span style="font-weight:700">' + z(v, 2) + '</span>' + NB + '<span class="bruch" style="font-size:.75em"><span>mm</span><span>s</span></span>'; }
+function stelle(k, w) {
+  if (k === "w") { sonde.w = w; $("o-w").textContent = w + "°"; pruefeSonde(); return; }
+  X[k] = k === "B" ? Math.round(w * 10) / 10 : w;
+  $("o-" + k).innerHTML = k === "B" ? z(X.B, 1) + NB + "T" : k === "v" ? zv(X.v) : X.b + NB + "mm";
+}
+
+function messinfo() {
+  var u = spannung(), a = sonden.rot.an, b = sonden.schwarz.an, t = "";
+  if (a && b) {
+    if (a === b) t = "<p>Beide Spitzen liegen am selben Punkt. Dort gibt es keinen Unterschied, also keine Spannung.</p>";
+    else if (a !== "mitte" && b !== "mitte") t = (a === "oben" ? "<p>Das Voltmeter zeigt einen positiven Wert: Der obere Rand ist der <b>Pluspol</b>.</p>" : "<p>Jetzt ist die Anzeige negativ. Die Spannung ist dieselbe, nur die Messspitzen sind vertauscht.</p>") + "<p>Die Spannung zwischen den beiden Rändern heißt <b>Hall-Spannung</b> " + F(UH) + ". Sie beträgt hier nur 11,0" + NB + "µV.</p>";
+    else t = "<p>Bis zur Mitte ist es nur die halbe Spannung. Das passt zu einem homogenen elektrischen Feld quer durch die Platte.</p>";
+    t = '<div class="kasten gut">' + t + "</div>";
+  }
+  return t;
+}
+function nachMessung() {
+  var a = sonden.rot.an, b = sonden.schwarz.an;
+  if (a && b && a !== b) { if (a === "mitte" || b === "mitte") S.m.c = 1; else if (a === "oben") S.m.a = 1; else S.m.b = 1; }
+  ["a", "b", "c"].forEach(function (k) { if (S.m[k] && $("h-" + k)) $("h-" + k).className = "da"; });
+  if ($("messinfo")) $("messinfo").innerHTML = messinfo(); sichern();
+}
+function pruefeSonde() {
+  var mitte = Math.abs(sonde.x) < 0.13 && Math.abs(sonde.y) < 0.16;
+  if (mitte && sonde.w === 0) S.m.d = 1;
+  if (mitte && sonde.w === 90) S.m.e = 1;
+  if (mitte && sonde.w === 180) S.m.f = 1;
+  ["d", "e", "f"].forEach(function (k) { if (S.m[k] && $("h-" + k)) $("h-" + k).className = "da"; });
+}
+
+// --------------------------------------------------------------------- Messreihe
+var BW = [0, 0.1, 0.2, 0.3, 0.4, 0.5];
+function anzahl() { return BW.filter(function (b) { return S.mess[b] !== undefined; }).length; }
+function mtab() {
+  $("mtab").innerHTML = '<div class="tabw"><table><tr><th>' + F(iB) + " in T</th>" + BW.map(function (b) { return "<td>" + z(b, 1) + "</td>"; }).join("") + "</tr><tr><th>" + F(UH) + " in µV</th>" +
+    BW.map(function (b) { return "<td>" + (S.mess[b] === undefined ? "" : z(S.mess[b], 1)) + "</td>"; }).join("") + "</tr></table></div>";
+  var n = anzahl(), t;
+  if (n < 5) t = "<p>Nimm mindestens fünf Messwerte auf. Danach kannst du eine Ausgleichsgerade legen.</p>" + ab("Übertrage die Messwerte in Aufgabe 3.");
+  else {
+    t = "<p>Ziehe mit dem Finger <b>im Diagramm</b> eine Gerade durch den Ursprung, die zu den Messpunkten passt.</p>";
+    if (S.steig !== null) {
+      t += "<p>Steigung: <b>" + z(S.steig, 1) + "</b>" + NB + F(fr("µV", "T")) + "</p>";
+      if (Math.abs(S.steig - 22) <= 0.8) { S.linieOk = true; t += vergleich("p5", "Die Messpunkte liegen auf einer Ursprungsgeraden. Doppelte Flussdichte, doppelte Hall-Spannung.") + '<div class="kasten gut"><p>Es gilt ' + F(UH + TL + iB) + ".</p></div>"; }
+      else t += "<p>" + (S.steig > 22 ? "Die Gerade ist noch zu steil." : "Die Gerade ist noch zu flach.") + "</p>";
+    }
+    t += ab("Zeichne das Diagramm und bestimme die Steigung in Aufgabe 3.");
+  }
+  $("linfo").innerHTML = t;
+}
+var DG = { l: 54, r: 24, o: 34, u: 46 };
+function diagramm() {
+  var d = $("diag"); if (!d) return;
+  var w = d.clientWidth || 340, h = Math.round(Math.max(230, Math.min(320, w * 0.66))), g = d.getContext("2d"), i;
+  d.width = w * DPR; d.height = h * DPR; d.style.height = h + "px"; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, w, h);
+  var sx = (w - DG.l - DG.r) / 0.55, sy = (h - DG.o - DG.u) / 13, X0 = DG.l, Y0 = h - DG.u; DG.sx = sx; DG.sy = sy; DG.Y0 = Y0;
+  g.font = '500 14px "Avenir Next","Segoe UI",Arial,sans-serif'; g.textBaseline = "middle";
+  g.strokeStyle = "#d5dde3"; g.lineWidth = 1; g.fillStyle = TINTE;
+  for (i = 0; i <= 5; i++) { g.beginPath(); g.moveTo(X0 + i * 0.1 * sx, Y0); g.lineTo(X0 + i * 0.1 * sx, DG.o); g.stroke(); g.textAlign = "center"; g.fillText(i ? z(i / 10, 1) : "0", X0 + i * 0.1 * sx, Y0 + 15); }
+  for (i = 0; i <= 12; i += 2) { g.beginPath(); g.moveTo(X0, Y0 - i * sy); g.lineTo(w - DG.r, Y0 - i * sy); g.stroke(); g.textAlign = "right"; if (i) g.fillText(i, X0 - 8, Y0 - i * sy); }
+  g.strokeStyle = TINTE; g.lineWidth = 1.8; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(w - 12, Y0); g.moveTo(X0, Y0); g.lineTo(X0, 16); g.stroke();
+  g.beginPath(); g.moveTo(w - 6, Y0); g.lineTo(w - 17, Y0 - 5); g.lineTo(w - 17, Y0 + 5); g.closePath(); g.moveTo(X0, 10); g.lineTo(X0 - 5, 21); g.lineTo(X0 + 5, 21); g.closePath(); g.fill();
+  g.textAlign = "right"; g.font = 'italic 17px "Cambria Math","Times New Roman",serif'; g.fillText("B", w - DG.r - 24, Y0 + 34); g.textAlign = "left"; g.fillText("U", X0 + 12, 16);
+  g.font = '12px "Cambria Math","Times New Roman",serif'; g.fillText("H", X0 + 24, 21); g.font = '500 14px "Avenir Next","Segoe UI",Arial,sans-serif'; g.fillText("in µV", X0 + 38, 17); g.fillText("in T", w - DG.r - 20, Y0 + 34);
+  if (S.steig !== null && anzahl() >= 5) { var xe = Math.min(0.54, 12.8 / S.steig); g.strokeStyle = KUPFER; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X0, Y0); g.lineTo(X0 + xe * sx, Y0 - S.steig * xe * sy); g.stroke(); }
+  g.strokeStyle = BLAU; g.lineWidth = 2.4;
+  BW.forEach(function (b) { if (S.mess[b] === undefined) return; var x = X0 + b * sx, y = Y0 - S.mess[b] * sy; g.beginPath(); g.moveTo(x - 6, y - 6); g.lineTo(x + 6, y + 6); g.moveTo(x + 6, y - 6); g.lineTo(x - 6, y + 6); g.stroke(); });
+}
+function linieZug(e) {
+  if (anzahl() < 5) return; e.preventDefault();
+  var r = $("diag").getBoundingClientRect(), x = (e.clientX - r.left - DG.l) / DG.sx, y = (DG.Y0 - (e.clientY - r.top)) / DG.sy;
+  if (x < 0.06 || y <= 0.2) return; S.steig = Math.max(4, Math.min(90, y / x)); mtab(); diagramm(); sichern();
+}
+
+// ===================================================================== Ablauf
+function einrichten() {                              // Versuch passend zum Schritt einstellen
+  var s = S.schritt; X.frost = false; X.b = 20; X.anteil = 1;
+  if (s === 0) { X.B = 0; X.v = 0; X.e = 0; }
+  if (s === 1) { X.B = 0.5; X.v = 0; X.e = 0; X.plY = S.imFeld ? 1 : 0; }
+  if (s === 2) { X.B = 0.5; X.v = S.fest.p2 ? 1.1 : 0; if (S.fest.p2 && !S.sub) S.sub = 1; phase(); }
+  if (s === 3) { X.B = 0.5; X.v = 1.1; X.e = 0.55; }
+  if (s === 4) { X.B = 0; X.v = 1.1; X.e = 0; }
+  if (s === 5) { X.B = 0.3; X.v = 1.1; X.e = 0.33; }
+  if (s === 6) { sonde.x = 0; sonde.y = 1.65; sonde.w = 0; }
+  if (s === 7) { X.B = 0.5; X.v = 1.1; X.e = 0.55; }
+  cv.style.touchAction = s === 3 || s === 6 ? "none" : "pan-y";
+  sonden.rot.an = sonden.schwarz.an = null; parken();
+}
+function phase() {
+  if (!S.fest.p2) { X.e = 0; return; }
+  X.tau = 0; X.anteil = S.sub <= 1 ? 0 : S.sub < 4 ? 0.5 : 1;
+  if (S.sub <= 2) X.e = 0; if (S.sub === 3) X.e = 0.275; if (S.sub === 4 && X.e < 0.2) X.e = 0.275;
+}
+function gehe(n) { if (n < 0 || n > 7) return; S.schritt = n; S.besucht[n] = true; einrichten(); tafel(); sichern(); window.scrollTo(0, 0); var a = document.querySelector("nav .an"); if (a) a.parentNode.scrollLeft = a.offsetLeft - 60; }
+
+var TAT = {
+  geh: function (d) { gehe(parseInt(d.n, 10)); },
+  gross: function () { document.body.classList.toggle("gross"); groesse(); },
+  neu: function () { var b = document.querySelector('[data-act="neu"]'); if (b.dataset.sicher) { S = leer(); b.textContent = "Neu starten"; delete b.dataset.sicher; gehe(0); } else { b.dataset.sicher = "1"; b.textContent = "Alles löschen?"; setTimeout(function () { delete b.dataset.sicher; b.textContent = "Neu starten"; }, 3500); } },
+  prog: function (d) { if (!S.fest[d.k]) { S.p[d.k] = d.o; tafel(); } },
+  fest: function (d) { if (!S.p[d.k]) return; S.fest[d.k] = true; if (d.k === "p2") { S.sub = 1; einrichten(); } tafel(); },
+  schieben: function () { S.imFeld = !S.imFeld; S.lauf2 = S.lauf2 || S.imFeld; tafel(); },
+  sub: function (d) { var n = S.sub + parseInt(d.d, 10); if (n < 1 || n > 4 || (S.sub === 2 && n === 3 && !S.fest.p3)) return; S.sub = n; phase(); tafel(); },
+  ab: function () { sonden.rot.an = sonden.schwarz.an = null; parken(); $("messinfo").innerHTML = ""; },
+  messen: function () { S.mess[X.B] = messwert(X.b, X.v, X.B); mtab(); diagramm(); },
+  mloesch: function () { S.mess = {}; S.steig = null; S.linieOk = false; mtab(); diagramm(); },
+  herl: function (d) { var j = parseInt(d.j, 10); if (j === HERL[S.herl].r) S.herl++; else S.herlFalsch[S.herl + "-" + j] = 1; tafel(); },
+  pruefB: function () {
+    var w = parseFloat($("eB").value.replace(",", ".")), t, ok = false;
+    if (isNaN(w)) t = "Gib eine Zahl ein.";
+    else if (Math.abs(w - 120) <= 2) { ok = true; t = "Richtig: " + F(iB + GL + fr("30,0" + NB + "mV", "0,25" + NB + fr("mV", "mT")) + GL + "120" + NB + "mT" + GL + "0,12" + NB + "T") + "."; }
+    else if (Math.abs(w - 7.5) < 0.3) t = "Du hast multipliziert. Auf 1" + NB + "mT kommen 0,25" + NB + "mV. Wie oft passt das in deine Spannung?";
+    else if (Math.abs(w - 0.12) < 0.003) t = "Das ist der Wert in Tesla. Gefragt ist Millitesla.";
+    else if (Math.abs(w - 30) < 1) t = "Das ist die Spannung in mV. Rechne sie mit der Kalibrierung um.";
+    else t = "Prüfe die Lage der Sonde: genau in der Mitte, Drehung 0°. Teile die Spannung dann durch 0,25.";
+    $("rB").innerHTML = '<div class="kasten ' + (ok ? "gut" : "fehl") + '"><p>' + t + "</p></div>";
+  },
+  kette: function (d) { var n = parseInt(d.n, 10); if (n === S.kette.length) { S.kette.push(n); tafel(); } else $("rK").innerHTML = '<div class="kasten fehl"><p>' + (S.kette.length ? "Was folgt direkt aus Aussage " + S.kette.length + "?" : "Womit beginnt alles? Denke an Schritt 2: Ohne diese Voraussetzung passiert nichts.") + "</p></div>"; },
+  kneu: function () { S.kette = []; tafel(); }
+};
+function ausloesen(b) { if (b && !b.disabled) { TAT[b.dataset.act](b.dataset); sichern(); } }
+document.addEventListener("pointerdown", function (e) { if (e.button > 0) return; var b = e.target.closest ? e.target.closest("button[data-act]") : null; if (b) { e.preventDefault(); ausloesen(b); } });
+document.addEventListener("keydown", function (e) { if (e.key !== "Enter" && e.key !== " ") return; var b = e.target.closest ? e.target.closest("button[data-act]") : null; if (b) { e.preventDefault(); ausloesen(b); } else if (e.target.id === "eB" && e.key === "Enter") TAT.pruefB(); });
+
+// Ziehen auf der Leinwand
+function ort(e) { var r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+cv.addEventListener("pointerdown", function (e) {
+  var p = ort(e), s = S.schritt;
+  if (s === 2 && !S.fest.p2) { raender(platte()).forEach(function (r) { if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { S.p.p2 = r.id; tafel(); sichern(); } }); return; }
+  if (s === 3) {
+    var best = null, dm = 60; ["rot", "schwarz"].forEach(function (k) { var q = sonden[k], d = Math.min(Math.hypot(p.x - q.x, p.y - q.y), Math.hypot(p.x - q.x, p.y - q.y + 24)); if (d < dm) { dm = d; best = k; } });
+    if (best) zug = best;
+  }
+  if (s === 6) { var M = mag(), d2 = Math.hypot(p.x - (M.x + sonde.x * M.u), p.y - (M.y - sonde.y * M.u)); if (d2 < Math.max(60, M.u * 0.6)) zug = "sonde"; }
+  if (zug) { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (f) {} if (zug !== "sonde") sonden[zug].an = null; }
+});
+cv.addEventListener("pointermove", function (e) {
+  if (!zug) { cv.style.cursor = (S.schritt === 3 || S.schritt === 6) ? "grab" : "default"; return; }
+  var p = ort(e);
+  if (zug === "sonde") {
+    var M = mag(), x = (p.x - M.x) / M.u, y = (M.y - p.y) / M.u;
+    x = Math.max(-1.9, Math.min(1.9, x)); y = Math.max(-0.6, Math.min(1.65, y));
+    if (y < A + 0.35 && Math.abs(x) > 0.66) { if (sonde.y >= A + 0.35 && Math.abs(sonde.x) > 0.66) y = A + 0.35; else x = x > 0 ? 0.66 : -0.66; }
+    if (Math.abs(x) < 0.07 && Math.abs(y) < 0.1) { x = 0; y = 0; }
+    sonde.x = x; sonde.y = y; pruefeSonde();
+  } else { sonden[zug].x = Math.max(8, Math.min(W - 8, p.x)); sonden[zug].y = Math.max(8, Math.min(H - 8, p.y)); }
+});
+function los() {
+  if (!zug) return; var k = zug; zug = null; if (k === "sonde") { sichern(); return; }
+  var K = kontakte(platte()), s = sonden[k], n, dm = 46, best = null; for (n in K) { var d = Math.hypot(K[n].x - s.x, K[n].y - s.y); if (d < dm) { dm = d; best = n; } }
+  s.an = best; if (!best) parken(); nachMessung();
+}
+cv.addEventListener("pointerup", los); cv.addEventListener("pointercancel", los);
+
+// Zeitschritt
+var letzte = 0;
+function schritt(dt) {
+  X.uhr += dt; var s = S.schritt;
+  if (s === 1) { var zi = S.imFeld ? 1 : 0; X.plY += Math.max(-dt / 1.6, Math.min(dt / 1.6, zi - X.plY)); }
+  var soll = X.v * X.B * X.anteil;
+  X.e += (soll - X.e) * (1 - Math.exp(-dt * (s === 2 ? 1.1 : 4)));
+  if (Math.abs(soll - X.e) < 0.004) X.e = soll;
+  X.frost = s === 2 && S.fest.p2 && (S.sub === 2 || S.sub === 3) && X.e === soll;
+  if (!X.frost) X.weg = (X.weg + dt * X.v * 0.085) % 100;
+  X.tau += dt / 2.6; if (X.tau > 1.45) X.tau = 0;
+}
+function bild(t) { var dt = Math.min(0.05, (t - letzte) / 1000 || 0); letzte = t; schritt(dt); zeichne(); requestAnimationFrame(bild); }
+window.addEventListener("resize", groesse);
+window.HallLabor = { S: S, X: X, sonden: sonden, sonde: sonde, schritt: schritt, zeichne: zeichne, hall: hall, messwert: messwert, feld: feld, uSonde: uSonde, gehe: gehe, spannung: spannung, zustand: function () { return S; } };
+S.besucht[S.schritt] = true; einrichten(); tafel(); groesse(); requestAnimationFrame(bild);
+})();
+</script>
